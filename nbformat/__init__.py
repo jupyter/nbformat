@@ -166,12 +166,12 @@ def read(fp, as_version, capture_validation_error=None, **kwargs):
     """
 
     try:
-        buf = fp.read()
+        read_from = fp.read
     except AttributeError:
         with open(fp, encoding="utf8") as f:  # noqa: PTH123
             return reads(f.read(), as_version, capture_validation_error, **kwargs)
 
-    return reads(buf, as_version, capture_validation_error, **kwargs)
+    return reads(read_from(), as_version, capture_validation_error, **kwargs)
 
 
 def write(nb, fp, version=NO_CONVERT, capture_validation_error=None, **kwargs):
@@ -201,11 +201,13 @@ def write(nb, fp, version=NO_CONVERT, capture_validation_error=None, **kwargs):
         s = s.decode("utf8")
 
     try:
-        fp.write(s)
-        if not s.endswith("\n"):
-            fp.write("\n")
+        write_to = fp.write
     except AttributeError:
         with Path(fp).open("w", encoding="utf8") as f:
             f.write(s)
             if not s.endswith("\n"):
                 f.write("\n")
+    else:
+        write_to(s)
+        if not s.endswith("\n"):
+            write_to("\n")
