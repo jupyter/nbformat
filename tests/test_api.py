@@ -7,14 +7,17 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+from io import StringIO
 from tempfile import TemporaryDirectory
 from typing import Any
+from unittest.mock import Mock
 
+import pytest
 from jsonschema import ValidationError
 from packaging import version
 
 from nbformat import __version__ as nbf_version
-from nbformat import current_nbformat, read, write, writes
+from nbformat import current_nbformat, read, v4, write, writes
 from nbformat.reader import get_version
 from nbformat.validator import isvalid
 
@@ -23,6 +26,22 @@ from .base import TestsBase
 
 def test_canonical_version():
     assert str(version.parse(nbf_version)) == nbf_version
+
+
+def test_read_propagates_file_object_error():
+    stream = Mock(spec=StringIO)
+    stream.read.side_effect = AttributeError("stream backend unavailable")
+
+    with pytest.raises(AttributeError, match="stream backend unavailable"):
+        read(stream, as_version=4)
+
+
+def test_write_propagates_file_object_error():
+    stream = Mock(spec=StringIO)
+    stream.write.side_effect = AttributeError("stream backend unavailable")
+
+    with pytest.raises(AttributeError, match="stream backend unavailable"):
+        write(v4.new_notebook(), stream)
 
 
 class TestAPI(TestsBase):
