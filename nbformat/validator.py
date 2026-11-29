@@ -341,6 +341,9 @@ def _normalize(
     if (version, version_minor) >= (4, 5):
         # if we support cell ids ensure default ids are provided
         for cell in nbdict["cells"]:
+            if not isinstance(cell, dict):
+                # Leave invalid cell types for schema validation.
+                continue
             if "id" not in cell:
                 warnings.warn(
                     "Cell is missing an id field, this will become"
@@ -360,7 +363,7 @@ def _normalize(
         # if we support cell ids check for uniqueness when validating the whole notebook
         seen_ids = set()
         for cell in nbdict["cells"]:
-            if "id" not in cell:
+            if not isinstance(cell, dict) or "id" not in cell:
                 continue
             cell_id = cell["id"]
             if cell_id in seen_ids:
