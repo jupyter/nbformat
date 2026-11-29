@@ -208,6 +208,20 @@ def test_invalid(validator_name):
 
 
 @pytest.mark.parametrize("validator_name", VALIDATORS)
+@pytest.mark.parametrize("cell", [[], "id", None])
+def test_validate_non_object_cell(validator_name, cell):
+    set_validator(validator_name)
+    nb = nbformat.v4.new_notebook()
+    nb.cells.append(cell)
+
+    with pytest.raises(ValidationError) as exc_info:
+        validate(nb)
+
+    assert list(exc_info.value.absolute_path) == ["cells", 0]
+    assert not isvalid(nb)
+
+
+@pytest.mark.parametrize("validator_name", VALIDATORS)
 def test_validate_empty(validator_name):
     """Test that an empty notebook (invalid) fails validation"""
     set_validator(validator_name)
