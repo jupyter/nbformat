@@ -7,14 +7,16 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+from copy import deepcopy
 from tempfile import TemporaryDirectory
 from typing import Any
 
+import pytest
 from jsonschema import ValidationError
 from packaging import version
 
 from nbformat import __version__ as nbf_version
-from nbformat import current_nbformat, read, write, writes
+from nbformat import current_nbformat, read, v3, v4, write, writes
 from nbformat.reader import get_version
 from nbformat.validator import isvalid
 
@@ -23,6 +25,29 @@ from .base import TestsBase
 
 def test_canonical_version():
     assert str(version.parse(nbf_version)) == nbf_version
+
+
+@pytest.mark.parametrize("target_version", [3, 4])
+@pytest.mark.parametrize("to_file", [False, True])
+def test_write_converts_without_mutating_notebook(target_version, to_file, tmp_path):
+    if target_version == 3:
+        nb = v4.new_notebook(cells=[v4.new_code_cell("print(1)")])
+    else:
+        nb = v3.new_notebook(
+            worksheets=[v3.new_worksheet(cells=[v3.new_code_cell(input="print(1)")])]
+        )
+    original = deepcopy(nb)
+
+    if to_file:
+        path = tmp_path / "converted.ipynb"
+        write(nb, path, version=target_version)
+        serialized = path.read_text(encoding="utf-8")
+    else:
+        serialized = writes(nb, version=target_version)
+
+    converted = json.loads(serialized)
+    assert converted["nbformat"] == target_version
+    assert nb == original
 
 
 class TestAPI(TestsBase):
