@@ -343,12 +343,9 @@ def _normalize(
         for cell in nbdict["cells"]:
             if "id" not in cell:
                 warnings.warn(
-                    "Cell is missing an id field, this will become"
-                    " a hard error in future nbformat versions. You may want"
-                    " to use `normalize()` on your notebooks before validations"
-                    " (available since nbformat 5.1.4). Previous versions of nbformat"
-                    " are fixing this issue transparently, and will stop doing so"
-                    " in the future.",
+                    "A notebook cell is missing its id field. To add missing cell IDs before"
+                    " validation, call `nbformat.validator.normalize()` and validate the"
+                    " notebook returned as the second item of its result.",
                     MissingIDFieldWarning,
                     stacklevel=3,
                 )
@@ -420,7 +417,10 @@ def validate(
 
     Notes
     -----
-    Please explicitly call `normalize` if you need to normalize notebooks.
+    For compatibility, `validate` currently fills in missing cell IDs in notebooks
+    that require them. This modifies the input notebook. To repair those IDs
+    explicitly, use `normalize` and validate the returned notebook. Use `isvalid`
+    if you only want to check validity without changing the input.
     """
     # backwards compatibility for nbjson argument
     if nbdict is not None:
