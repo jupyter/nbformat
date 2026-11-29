@@ -7,6 +7,7 @@ Use this module to read or write notebook files as particular nbformat versions.
 # Distributed under the terms of the Modified BSD License.
 from __future__ import annotations
 
+from copy import deepcopy
 from pathlib import Path
 
 from traitlets.log import get_logger
@@ -104,6 +105,7 @@ def reads(s, as_version, capture_validation_error=None, **kwargs):
 def writes(nb, version=NO_CONVERT, capture_validation_error=None, **kwargs):
     """Write a notebook to a string in a given format in the given nbformat version.
 
+    If a version conversion is needed, it is performed on a copy of the notebook.
     Any notebook format errors will be logged.
 
     Parameters
@@ -124,10 +126,10 @@ def writes(nb, version=NO_CONVERT, capture_validation_error=None, **kwargs):
     s : unicode
         The notebook as a JSON string.
     """
-    if version is not NO_CONVERT:
-        nb = convert(nb, version)
-    else:
+    if version is NO_CONVERT:
         version, _ = reader.get_version(nb)
+    elif version != reader.get_version(nb)[0]:
+        nb = convert(deepcopy(nb), version)
     try:
         validate(nb)
     except ValidationError as e:
