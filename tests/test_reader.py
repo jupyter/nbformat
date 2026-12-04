@@ -13,7 +13,9 @@ Contains tests class for reader.py
 # -----------------------------------------------------------------------------
 from __future__ import annotations
 
-from nbformat.reader import get_version, read
+import json
+
+from nbformat.reader import get_version, read, reads
 from nbformat.validator import ValidationError
 
 from .base import TestsBase
@@ -38,6 +40,19 @@ class TestReader(TestsBase):
             nb = read(f)
         (major, _minor) = get_version(nb)
         self.assertEqual(major, 2)
+
+    def test_read_strips_cell_trust_claimed_by_the_file(self):
+        """A notebook file cannot declare its own cells trusted."""
+        for name in ("test2.ipynb", "test3.ipynb"):
+            with self.fopen(name, "r") as f:
+                nb_dict = json.load(f)
+            for cell in nb_dict["worksheets"][0]["cells"]:
+                cell.setdefault("metadata", {})["trusted"] = True
+                cell["trusted"] = True
+            nb = reads(json.dumps(nb_dict))
+            for cell in nb.worksheets[0].cells:
+                self.assertNotIn("trusted", cell.metadata)
+                self.assertNotIn("trusted", cell)
 
     def test_read_fails_on_missing_worksheets(self):
         with (

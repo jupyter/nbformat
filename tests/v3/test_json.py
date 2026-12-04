@@ -46,19 +46,18 @@ class TestJSON(formattest.NBFormatTest, TestCase):
             self.assertNotIn("trusted", cell.metadata)
 
     def test_to_json(self):
-        """to_notebook_json doesn't strip transient"""
+        """to_notebook_json strips transient values"""
         nb = copy.deepcopy(nb0)
         nb.orig_nbformat = 2
         nb.orig_nbformat_minor = 3
         nb.worksheets[0].cells[0].metadata.trusted = False
         nbs = json.dumps(nb)
-        nb2 = nbjson.to_notebook(json.loads(nbs))
 
-        nb2 = from_dict(json.loads(nbs))
-        self.assertIn("orig_nbformat", nb2)
-        self.assertIn("orig_nbformat_minor", nb2)
+        nb2 = nbjson.to_notebook(json.loads(nbs))
+        self.assertNotIn("orig_nbformat", nb2)
+        self.assertNotIn("orig_nbformat_minor", nb2)
         cell = nb2.worksheets[0].cells[0]
-        self.assertIn("trusted", cell.metadata)
+        self.assertNotIn("trusted", cell.metadata)
 
     def test_read_png(self):
         """PNG output data is b64 unicode"""

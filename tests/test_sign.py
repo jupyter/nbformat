@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import codecs
 import copy
+import json
 import os
 import shutil
 import sys
@@ -19,7 +20,7 @@ import pytest
 import testpath
 from traitlets.config import Config
 
-from nbformat import read, sign, write
+from nbformat import read, reads, sign, write
 
 from .base import TestsBase
 
@@ -245,6 +246,14 @@ class TestNotary(TestsBase):
         self.assertFalse(self.notary.check_cells(nb))
         for cell in cells:
             self.assertNotIn("trusted", cell)
+
+    def test_check_cells_v3_ignores_trust_claimed_by_the_file(self):
+        with self.fopen("test3.ipynb", "r") as f:
+            nb_dict = json.load(f)
+        for cell in nb_dict["worksheets"][0]["cells"]:
+            cell.setdefault("metadata", {})["trusted"] = True
+        nb = reads(json.dumps(nb_dict), as_version=3)
+        self.assertFalse(self.notary.check_cells(nb))
 
     def test_sign_stdin(self):
         def sign_stdin(nb):
