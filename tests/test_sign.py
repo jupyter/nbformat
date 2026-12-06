@@ -8,12 +8,15 @@ import codecs
 import copy
 import os
 import shutil
+import stat
 import sys
 import tempfile
 import time
 import unittest
 import warnings
+from pathlib import Path
 from subprocess import PIPE, Popen
+from unittest import mock
 
 import pytest
 import testpath
@@ -84,6 +87,23 @@ class TestNotary(TestsBase):
             ) as notary:
                 notary.sign(self.nb)
                 self.assertTrue(notary.check_signature(self.nb))
+
+    def test_secret_file_created_with_restricted_mode(self):
+        """The signing key is created at 0o600, not created open and tightened later."""
+        secret_file = os.path.join(self.data_dir, "notebook_secret")
+        # A failing chmod used to be tolerated with a warning, leaving the key
+        # at the umask default. The key has to be born with the right mode.
+        with mock.patch.object(Path, "chmod", side_effect=OSError("chmod unavailable")):
+            notary = sign.NotebookNotary(
+                db_file=":memory:",
+                data_dir=self.data_dir,
+                secret_file=secret_file,
+            )
+            secret = notary.secret
+        with open(secret_file, "rb") as f:
+            self.assertEqual(f.read(), secret)
+        if os.name != "nt":
+            self.assertEqual(stat.S_IMODE(os.stat(secret_file).st_mode), 0o600)
 
     def test_algorithms(self):
         last_sig = ""

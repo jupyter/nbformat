@@ -38,6 +38,7 @@ except ImportError:
 from base64 import encodebytes
 
 from jupyter_core.application import JupyterApp, base_flags
+from jupyter_core.paths import secure_write
 from traitlets import Any, Bool, Bytes, Callable, Enum, Instance, Integer, Unicode, default, observe
 from traitlets.config import LoggingConfigurable, MultipleInstanceError
 
@@ -587,12 +588,8 @@ class NotebookNotary(LoggingConfigurable):
     def _write_secret_file(self, secret):
         """write my secret to my secret_file"""
         self.log.info("Writing notebook-signing key to %s", self.secret_file)
-        with Path(self.secret_file).open("wb") as f:
+        with secure_write(self.secret_file, True) as f:
             f.write(secret)
-        try:
-            Path(self.secret_file).chmod(0o600)
-        except OSError:
-            self.log.warning("Could not set permissions on %s", self.secret_file)
         return secret
 
     def compute_signature(self, nb):
