@@ -27,16 +27,22 @@ def _warn_if_invalid(nb, version):
 
 
 def upgrade(nb, from_version=None, from_minor=None):
-    """Convert a notebook to latest v4.
+    """Convert a version 3 or 4 notebook to the current version 4 format in place.
 
     Parameters
     ----------
     nb : NotebookNode
         The Python representation of the notebook to convert.
-    from_version : int
-        The original version of the notebook to convert.
-    from_minor : int
-        The original minor version of the notebook to convert (only relevant for v >= 3).
+    from_version : int, optional
+        The source major version. Defaults to the notebook's `nbformat` field.
+    from_minor : int, optional
+        The source minor version. Defaults to the notebook's `nbformat_minor` field,
+        or 0 if the field is absent in a version 3 notebook.
+
+    Returns
+    -------
+    NotebookNode
+        The input notebook, including when it already uses the current format.
     """
     if not from_version:
         from_version = nb["nbformat"]

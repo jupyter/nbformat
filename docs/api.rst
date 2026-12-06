@@ -61,6 +61,19 @@ Constructing notebooks programmatically
 
 These functions return :class:`~.NotebookNode` objects with the necessary fields.
 
+When adding cells to an older version 4 notebook, first call :func:`upgrade`
+to bring the notebook up to the current minor version. For example, version
+4.5 introduced cell IDs, which the cell constructors now generate::
+
+    import nbformat
+
+    nb = nbformat.read("notebook.ipynb", as_version=4)
+    nbformat.v4.upgrade(nb)
+    nb.cells.append(nbformat.v4.new_markdown_cell("New section"))
+    nbformat.validate(nb)
+
+.. autofunction:: upgrade
+
 .. autofunction:: new_notebook
 
 .. autofunction:: new_code_cell

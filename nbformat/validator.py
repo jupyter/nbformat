@@ -399,16 +399,25 @@ def validate(
     Parameters
     ----------
     nbdict : dict
-        notebook document
-    ref : optional, str
-        reference to the subset of the schema we want to validate against.
-        for example ``"markdown_cell"``, `"code_cell"` ....
-    version : int
-    version_minor : int
-    relax_add_props : bool
-        Whether to allow extra properties in the JSON schema validating the notebook.
-        When True, all known fields are validated, but unknown fields are ignored.
-    nbjson
+        Notebook document, or a single object when `ref` is supplied.
+    ref : str, optional
+        Name of a definition within the schema, such as ``"markdown_cell"`` or
+        ``"code_cell"``. Omit it to validate the whole notebook. When validating
+        against a definition, pass its format version explicitly, for example
+        ``ref="code_cell", version=4, version_minor=5``.
+    version : int, optional
+        Major version of the schema. Defaults to the notebook's `nbformat`
+        field for a whole notebook and to 1 when only `ref` is supplied.
+    version_minor : int, optional
+        Minor version of the schema. Defaults to the notebook's
+        `nbformat_minor` field for a whole notebook. With `ref` and an
+        explicit `version`, it defaults to the latest supported minor version
+        for that major version.
+    relax_add_props : bool, default False
+        Allow extra properties where the schema normally rejects them.
+        Known fields are still validated.
+    nbjson : dict, optional
+        Legacy alias for `nbdict`. Used only if `nbdict` is omitted.
 
     Returns
     -------
@@ -416,7 +425,8 @@ def validate(
 
     Raises
     ------
-    ValidationError if not valid.
+    ValidationError
+        If the object fails validation.
 
     Notes
     -----
