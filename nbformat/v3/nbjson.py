@@ -28,12 +28,11 @@ class JSONReader(NotebookReader):
         """Convert a string to a notebook."""
         nb = json.loads(s, **kwargs)
         nb = self.to_notebook(nb, **kwargs)
-        nb = strip_transient(nb)
         return nb  # noqa: RET504
 
     def to_notebook(self, d, **kwargs):
         """Convert a dict to a notebook."""
-        return rejoin_lines(from_dict(d))
+        return strip_transient(rejoin_lines(from_dict(d)))
 
 
 class JSONWriter(NotebookWriter):

@@ -141,6 +141,23 @@ def base64_encode(nb):
     return nb
 
 
+def strip_transient(nb):
+    """Strip transient values that shouldn't be carried in from a file.
+
+    v2 predates notebook signing, so a ``trusted`` key on a cell can only have
+    come from the file and must never be read back as trust state.
+    """
+    nb.pop("orig_nbformat", None)
+    nb.pop("orig_nbformat_minor", None)
+    for ws in nb["worksheets"]:
+        for cell in ws["cells"]:
+            cell.get("metadata", {}).pop("trusted", None)
+            # strip cell.trusted even though it shouldn't be used,
+            # since it's where the transient value used to be stored.
+            cell.pop("trusted", None)
+    return nb
+
+
 class NotebookReader:
     """A class for reading notebooks."""
 

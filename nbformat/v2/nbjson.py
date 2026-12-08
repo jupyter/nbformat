@@ -21,7 +21,14 @@ import copy
 import json
 
 from .nbbase import from_dict
-from .rwbase import NotebookReader, NotebookWriter, rejoin_lines, restore_bytes, split_lines
+from .rwbase import (
+    NotebookReader,
+    NotebookWriter,
+    rejoin_lines,
+    restore_bytes,
+    split_lines,
+    strip_transient,
+)
 
 # -----------------------------------------------------------------------------
 # Code
@@ -49,7 +56,7 @@ class JSONReader(NotebookReader):
 
     def to_notebook(self, d, **kwargs):
         """Convert a string to a notebook."""
-        return restore_bytes(rejoin_lines(from_dict(d)))
+        return strip_transient(restore_bytes(rejoin_lines(from_dict(d))))
 
 
 class JSONWriter(NotebookWriter):
