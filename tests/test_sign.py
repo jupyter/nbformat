@@ -8,11 +8,13 @@ import codecs
 import copy
 import os
 import shutil
+import sqlite3
 import sys
 import tempfile
 import time
 import unittest
 import warnings
+from pathlib import Path
 from subprocess import PIPE, Popen
 
 import pytest
@@ -270,6 +272,35 @@ class TestNotary(TestsBase):
         self.assertIn("Signing notebook: <stdin>", out)
         out = sign_stdin(self.nb3)
         self.assertIn("already signed: <stdin>", out)
+
+
+def test_reset_closes_signature_store_before_removing_database(tmp_path, monkeypatch):
+    db_file = tmp_path / "signatures.db"
+    secret_file = tmp_path / "secret"
+    config = Config()
+    config.NotebookNotary.db_file = str(db_file)
+    config.NotebookNotary.secret_file = str(secret_file)
+    app = sign.TrustNotebookApp(config=config, data_dir=str(tmp_path), reset=True)
+
+    notary = app.notary
+    assert isinstance(notary.store, sign.SQLiteSignatureStore)
+    db = notary.store.db
+    assert db is not None
+    unlink = Path.unlink
+
+    def unlink_closed_database(path, *args, **kwargs):
+        if path == db_file:
+            # A platform that denies unlink on open database files needs
+            # the connection closed before attempting to remove the cache.
+            with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+                db.execute("SELECT 1")
+        return unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", unlink_closed_database)
+    app.start()
+
+    assert not db_file.exists()
+    assert secret_file.stat().st_size == 1024
 
 
 def test_config_store():
