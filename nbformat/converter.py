@@ -28,7 +28,7 @@ def convert(nb, to_version):
     ValueError
         Notebook failed to convert.
     ValueError
-        The version specified is invalid or doesn't exist.
+        The source or destination version is unsupported.
     ValidationError
         Conversion failed due to missing expected attributes.
     """
@@ -42,6 +42,12 @@ def convert(nb, to_version):
 
     # If the version exist, try to convert to it one step at a time.
     if to_version in versions:
+        if version not in versions:
+            from . import NBFormatError  # noqa: PLC0415
+
+            msg = f"Unsupported source nbformat version {version!r}"
+            raise NBFormatError(msg)
+
         # Get the the version that this recursion will convert to as a step
         # closer to the final revision.  Make sure the newer of the conversion
         # functions is used to perform the conversion.
