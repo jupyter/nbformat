@@ -55,6 +55,12 @@ class TestConvert(TestsBase):
         with self.assertRaisesRegex(ValidationError, r"could not be converted.+metadata"):
             convert(nb, 4)
 
+    def test_reject_unsupported_source_version(self):
+        nb = {"nbformat": current_nbformat + 1, "nbformat_minor": 0}
+
+        with self.assertRaisesRegex(ValueError, r"Unsupported source nbformat version"):
+            convert(nb, current_nbformat)
+
     def test_open_current(self):
         """Can an old notebook be opened and converted to the current version
         while remembering the original version of the notebook?"""
