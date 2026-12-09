@@ -749,13 +749,17 @@ class TrustNotebookApp(JupyterApp):
 
     def start(self):
         """Start the trust notebook app."""
+        if self.reset:
+            # Close the SQLite connection before deleting the cache on Windows.
+            self.notary.close()
+            db_file = Path(self.notary.db_file)
+            if db_file.exists():
+                print(f"Removing trusted signature cache: {db_file}")  # noqa: T201
+                db_file.unlink()
+            self.generate_new_key()
+            return
+
         with self.notary:
-            if self.reset:
-                if Path(self.notary.db_file).exists():
-                    print("Removing trusted signature cache: %s" % self.notary.db_file)  # noqa: T201
-                    Path(self.notary.db_file).unlink()
-                self.generate_new_key()
-                return
             if not self.extra_args:
                 self.log.debug("Reading notebook from stdin")
                 nb_s = sys.stdin.read()
