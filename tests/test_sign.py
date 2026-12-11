@@ -17,7 +17,7 @@ from subprocess import PIPE, Popen
 
 import pytest
 import testpath
-from traitlets.config import Config
+from traitlets.config import Config, LoggingConfigurable
 
 from nbformat import read, sign, write
 
@@ -279,6 +279,58 @@ def test_config_store():
     c.NotebookNotary.store_factory = lambda: store
     notary = sign.NotebookNotary(config=c)
     assert notary.store is store
+
+
+def test_trust_app_uses_configured_notary_data_dir(tmp_path):
+    notary_dir = tmp_path / "notary"
+    app_dir = tmp_path / "app"
+    notary_dir.mkdir()
+    app_dir.mkdir()
+
+    c = Config()
+    c.NotebookNotary.data_dir = str(notary_dir)
+    c.NotebookNotary.db_file = ":memory:"
+
+    app = sign.TrustNotebookApp(config=c, data_dir=str(app_dir))
+    with app.notary as notary:
+        assert notary.data_dir == str(notary_dir)
+        assert notary.secret_file == str(notary_dir / "notebook_secret")
+
+
+def test_trust_app_cli_notary_data_dir(tmp_path):
+    notary_dir = tmp_path / "cli_notary"
+    notary_dir.mkdir()
+
+    app = sign.TrustNotebookApp(config_dir=str(tmp_path / "config"))
+    app.parse_command_line(
+        [
+            f"--NotebookNotary.data_dir={notary_dir}",
+            "--NotebookNotary.db_file=:memory:",
+        ]
+    )
+    with app.notary as notary:
+        assert notary.data_dir == str(notary_dir)
+
+
+def test_trust_app_notary_data_dir_defaults_to_app(tmp_path):
+    app_dir = tmp_path / "app_default"
+    app_dir.mkdir()
+
+    c = Config()
+    c.NotebookNotary.db_file = ":memory:"
+
+    app = sign.TrustNotebookApp(config=c, data_dir=str(app_dir))
+    with app.notary as notary:
+        assert notary.data_dir == str(app_dir)
+
+    child = LoggingConfigurable(parent=app)
+    with sign.NotebookNotary(parent=child, db_file=":memory:") as nested_notary:
+        assert nested_notary.data_dir == str(app_dir)
+
+
+def test_trust_app_generate_config_includes_notary_data_dir():
+    config_text = sign.TrustNotebookApp().generate_config_file()
+    assert "c.NotebookNotary.data_dir" in config_text
 
 
 class SignatureStoreTests(unittest.TestCase):

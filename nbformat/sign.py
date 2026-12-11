@@ -459,6 +459,11 @@ class NotebookNotary(LoggingConfigurable):
 
     @default("data_dir")
     def _data_dir_default(self):
+        parent = self.parent
+        while parent is not None:
+            if isinstance(parent, JupyterApp):
+                return parent.data_dir
+            parent = getattr(parent, "parent", None)
         app = None
         try:
             if JupyterApp.initialized():
@@ -711,6 +716,7 @@ class TrustNotebookApp(JupyterApp):
     """
 
     flags = trust_flags
+    classes = [NotebookNotary]  # noqa: RUF012
 
     reset = Bool(
         False,
@@ -723,7 +729,7 @@ class TrustNotebookApp(JupyterApp):
 
     @default("notary")
     def _notary_default(self):
-        return NotebookNotary(parent=self, data_dir=self.data_dir)
+        return NotebookNotary(parent=self)
 
     def sign_notebook_file(self, notebook_path):
         """Sign a notebook from the filesystem"""
