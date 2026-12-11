@@ -19,7 +19,7 @@ import pytest
 import testpath
 from traitlets.config import Config
 
-from nbformat import read, sign, write
+from nbformat import from_dict, read, sign, v4, write
 
 from .base import TestsBase
 
@@ -105,6 +105,74 @@ class TestNotary(TestsBase):
         self.notary.secret = b"different"
         sig2 = self.notary.compute_signature(self.nb)
         self.assertNotEqual(sig1, sig2)
+
+    def test_signature_is_unambiguous(self):
+        """Structurally different objects do not hash to the same byte stream"""
+        for a, b in [
+            ({"a": "bc"}, {"ab": "c"}),
+            (["a", "b"], "ab"),
+            ({"a": 1}, {"a": "1"}),
+            ({"a": [None]}, {"a": ["None"]}),
+        ]:
+            self.assertNotEqual(
+                b"".join(sign.yield_everything(a)),
+                b"".join(sign.yield_everything(b)),
+                f"{a!r} and {b!r} hash the same",
+            )
+
+    def test_signature_collision(self):
+        """Trust in one notebook does not carry over to a forged sibling
+
+        Both notebooks below hash the same content in the same order, but only
+        the forged one carries script output. The benign one parks the forged
+        output's bytes in a cell metadata value, so an unframed digest sees a
+        single identical byte stream for the two.
+        """
+        evil = "<script>alert(1)</script>"
+        marker = "outputs" + "name" + "stdout" + "output_type" + "stream" + "text"
+
+        def notebook(cell_metadata, outputs):
+            return v4.new_notebook(
+                metadata={},
+                cells=[
+                    v4.new_code_cell(
+                        id="cell0000",
+                        source="print('hello')",
+                        execution_count=1,
+                        metadata=cell_metadata,
+                        outputs=[from_dict(output) for output in outputs],
+                    )
+                ],
+            )
+
+        benign = notebook(
+            {"z": "outputs" + "data" + "text/html" + evil},
+            [
+                {
+                    "output_type": "stream",
+                    "name": "stdout",
+                    "text": "metadata" + "output_type" + "display_data",
+                }
+            ],
+        )
+        forged = notebook(
+            {"z": ""},
+            [
+                {
+                    "output_type": "display_data",
+                    "data": {"text/html": evil + marker},
+                    "metadata": {},
+                }
+            ],
+        )
+
+        # benign has no unsafe output, so a front end signs it when saving
+        self.assertTrue(self.notary.check_cells(benign))
+        self.assertFalse(self.notary.check_cells(forged))
+
+        self.notary.sign(benign)
+        self.assertTrue(self.notary.check_signature(benign))
+        self.assertFalse(self.notary.check_signature(forged))
 
     def test_sign(self):
         self.assertFalse(self.notary.check_signature(self.nb))

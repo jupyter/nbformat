@@ -281,25 +281,39 @@ class SQLiteSignatureStore(SignatureStore, LoggingConfigurable):
         )
 
 
+def _yield_framed(tag, data):
+    """Yield *data* preceded by a type tag and its length in bytes."""
+    yield b"%s%i:" % (tag, len(data))
+    yield data
+
+
 def yield_everything(obj):
     """Yield every item in a container as bytes
 
     Allows any JSONable object to be passed to an HMAC digester
     without having to serialize the whole thing.
+
+    Every item is framed with a type tag, and every leaf value and mapping
+    key additionally with its length, so that the resulting byte stream can
+    only have been produced by one object. Without that framing the stream
+    is just a concatenation, and distinct notebooks collide: ``{"a": "bc"}``
+    and ``{"ab": "c"}`` both yield ``b"abc"``.
     """
     if isinstance(obj, dict):
+        yield b"d%i:" % len(obj)
         for key in sorted(obj):
             value = obj[key]
             assert isinstance(key, str)
-            yield key.encode()
+            yield from _yield_framed(b"k", key.encode("utf8"))
             yield from yield_everything(value)
     elif isinstance(obj, (list, tuple)):
+        yield b"l%i:" % len(obj)
         for element in obj:
             yield from yield_everything(element)
     elif isinstance(obj, str):
-        yield obj.encode("utf8")
+        yield from _yield_framed(b"s", obj.encode("utf8"))
     else:
-        yield str(obj).encode("utf8")
+        yield from _yield_framed(b"o", str(obj).encode("utf8"))
 
 
 def yield_code_cells(nb):
