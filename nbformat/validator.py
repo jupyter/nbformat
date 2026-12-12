@@ -573,16 +573,34 @@ def _strip_invalida_metadata(
                     cell_type_definition_name = f"#/definitions/{intended_cell_type}_cell"
                     if cell_type_definition_name in schemas_by_index:
                         schema_index = schemas_by_index.index(cell_type_definition_name)
-                        for error in error_tree["cells"][cell_idx].errors["oneOf"].context:
-                            rel_path = error.relative_path
-                            error_for_intended_schema = error.schema_path[0] == schema_index
-                            is_top_level_metadata_key = (
-                                len(rel_path) == 2 and rel_path[0] == "metadata"
-                            )
-                            if error_for_intended_schema and is_top_level_metadata_key:
-                                nbdict["cells"][cell_idx]["metadata"].pop(rel_path[1], None)
-                                changes += 1
+                        cell_errors = error_tree["cells"][cell_idx].errors["oneOf"].context
+                        metadata = nbdict["cells"][cell_idx].get("metadata", {})
+                        changes += _strip_cell_metadata(metadata, cell_errors, schema_index)
 
+    return changes
+
+
+def _strip_cell_metadata(metadata: dict[str, Any], errors: list[Any], schema_index: int) -> int:
+    """Remove invalid cell metadata while keeping valid tags and execution times."""
+    changes = 0
+    nested: dict[str, set[Any]] = {}
+    for error in errors:
+        path = error.relative_path
+        if error.schema_path[0] != schema_index or not path or path[0] != "metadata":
+            continue
+        if len(path) == 2 and path[1] in metadata:
+            del metadata[path[1]]
+            changes += 1
+        elif len(path) == 3:
+            nested.setdefault(path[1], set()).add(path[2])
+
+    # A field can fail validation as a whole as well as for individual items.
+    for key, invalid in nested.items():
+        if key in metadata:
+            # Remove list items from the end so earlier indices stay valid.
+            for index in sorted(invalid, reverse=True):
+                del metadata[key][index]
+                changes += 1
     return changes
 
 

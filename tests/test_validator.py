@@ -384,6 +384,42 @@ def test_strip_invalid_metadata():
 
 
 @pytest.mark.parametrize("validator_name", VALIDATORS)
+def test_strip_invalid_metadata_keeps_valid_siblings(validator_name):
+    set_validator(validator_name)
+    nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell()])
+    original = {
+        "tags": ["keep", "bad,tag", "also-keep", None],
+        "execution": {"iopub.status.busy": 17, "iopub.status.idle": "2025-06-11T12:00:00Z"},
+        "custom": {"a": [1, 2]},
+    }
+    nb.cells[0].metadata = original
+    assert not isvalid(nb)
+
+    changes, cleaned = normalize(nb, strip_invalid_metadata=True)
+
+    assert changes == 3
+    assert cleaned.cells[0].metadata == {
+        "tags": ["keep", "also-keep"],
+        "execution": {"iopub.status.idle": "2025-06-11T12:00:00Z"},
+        "custom": {"a": [1, 2]},
+    }
+    assert isvalid(cleaned)
+    assert nb.cells[0].metadata == original
+    assert normalize(cleaned, strip_invalid_metadata=True)[0] == 0
+
+
+def test_strip_invalid_metadata_with_duplicate_invalid_tags():
+    nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_markdown_cell()])
+    nb.cells[0].metadata["tags"] = ["bad,tag", "bad,tag"]
+
+    changes, cleaned = normalize(nb, strip_invalid_metadata=True)
+
+    assert changes == 1
+    assert "tags" not in cleaned.cells[0].metadata
+    assert isvalid(cleaned)
+
+
+@pytest.mark.parametrize("validator_name", VALIDATORS)
 def test_get_validator_caches_per_relax_add_props(validator_name, restore_validator_cache):
     """Test that relaxed and strict validators are cached separately.
 
