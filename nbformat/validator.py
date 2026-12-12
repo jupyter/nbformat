@@ -363,6 +363,10 @@ def _normalize(
             if "id" not in cell:
                 continue
             cell_id = cell["id"]
+            # Only strings can be valid IDs. Leave invalid values for the schema
+            # validator instead of trying to hash them or treating them as duplicates.
+            if not isinstance(cell_id, str):
+                continue
             if cell_id in seen_ids:
                 # Best effort to repair if we find a duplicate id
                 if repair_duplicate_cell_ids:

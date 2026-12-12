@@ -349,6 +349,19 @@ def test_repair_no_cell_ids():
     assert isvalid(nb)
 
 
+@pytest.mark.parametrize("validator_name", VALIDATORS)
+@pytest.mark.parametrize("cell_id", [[], {}])
+def test_unhashable_cell_id(validator_name, cell_id):
+    set_validator(validator_name)
+    nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell()])
+    nb.cells[0].id = cell_id
+
+    with pytest.raises(ValidationError):
+        validate(nb)
+
+    assert not isvalid(nb)
+
+
 def test_invalid_cell_id():
     """Test than an invalid cell id does not pass validation"""
     with TestsBase.fopen("invalid_cell_id.ipynb", "r") as f:
