@@ -28,6 +28,25 @@ def test_downgrade_notebook():
     validate(nb03)
 
 
+@pytest.mark.parametrize("output_type", ["display_data", "pyout"])
+def test_upgrade_pdf_output(output_type):
+    output = v3.new_output(output_type, output_text="fallback", prompt_number=1)
+    output.pdf = "JVBERi0xLjQK"
+
+    upgraded = convert.upgrade_output(output)
+
+    assert upgraded.data == {"application/pdf": "JVBERi0xLjQK", "text/plain": "fallback"}
+
+
+@pytest.mark.parametrize("output_type", ["display_data", "execute_result"])
+def test_downgrade_pdf_output(output_type):
+    output = v4.new_output(output_type, data={"application/pdf": "JVBERi0xLjQK"})
+
+    downgraded = convert.downgrade_output(output)
+
+    assert downgraded.pdf == "JVBERi0xLjQK"
+
+
 def test_upgrade_heading():
     # Fake the uuid generation for ids
     cell_ids = ["cell-1", "cell-2", "cell-3"]
