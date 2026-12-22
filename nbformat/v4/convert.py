@@ -169,6 +169,7 @@ _mime_map = {
     "svg": "image/svg+xml",
     "png": "image/png",
     "jpeg": "image/jpeg",
+    "pdf": "application/pdf",
     "latex": "text/latex",
     "json": "application/json",
     "javascript": "application/javascript",
