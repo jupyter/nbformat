@@ -281,6 +281,57 @@ def test_config_store():
     assert notary.store is store
 
 
+class TrackingMemoryStore(sign.MemorySignatureStore):
+    def __init__(self):
+        super().__init__()
+        self.close_count = 0
+
+    def close(self):
+        self.close_count += 1
+        super().close()
+
+
+def _notary_with_tracked_stores():
+    stores = []
+
+    def store_factory():
+        store = TrackingMemoryStore()
+        stores.append(store)
+        return store
+
+    c = Config()
+    c.NotebookNotary.store_factory = store_factory
+    return sign.NotebookNotary(config=c), stores
+
+
+def test_notary_context_manager_can_be_nested():
+    notary, stores = _notary_with_tracked_stores()
+
+    with notary:
+        with notary:
+            assert notary.store is stores[0]
+        # The inner block must not close the store of the outer block.
+        assert stores[0].close_count == 0
+
+    assert stores[0].close_count == 1
+
+
+def test_notary_can_be_reused_after_context_manager_exit():
+    notary, stores = _notary_with_tracked_stores()
+
+    with notary:
+        pass
+
+    assert len(stores) == 1
+    assert stores[0].close_count == 1
+
+    with notary:
+        assert len(stores) == 2
+        assert notary.store is stores[1]
+
+    assert stores[1].close_count == 1
+
+
 class SignatureStoreTests(unittest.TestCase):
     def setUp(self):
         self.store = sign.MemorySignatureStore()
