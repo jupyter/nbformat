@@ -220,7 +220,7 @@ class NotebookValidationError(ValidationError):  # type:ignore[misc]
     __str__ = __unicode__
 
 
-def better_validation_error(error, version, version_minor):
+def better_validation_error(error, version, version_minor, relax_add_props=False):
     """Get better ValidationError on oneOf failures
 
     oneOf errors aren't informative.
@@ -245,12 +245,13 @@ def better_validation_error(error, version, version_minor):
                     ref,
                     version=version,
                     version_minor=version_minor,
+                    relax_add_props=relax_add_props,
                 )
             except ValidationError as sub_error:
                 # keep extending relative path
                 error.relative_path.extend(sub_error.relative_path)
                 sub_error.relative_path = error.relative_path
-                better = better_validation_error(sub_error, version, version_minor)
+                better = better_validation_error(sub_error, version, version_minor, relax_add_props)
                 if better.ref is None:
                     better.ref = ref
                 return better
@@ -646,4 +647,4 @@ def iter_validate(
             return
 
     for error in errors:
-        yield better_validation_error(error, version, version_minor)
+        yield better_validation_error(error, version, version_minor, relax_add_props)
