@@ -8,6 +8,7 @@ import codecs
 import copy
 import os
 import shutil
+import sqlite3
 import sys
 import tempfile
 import time
@@ -118,6 +119,24 @@ class TestNotary(TestsBase):
         self.assertFalse(self.notary.check_signature(self.nb))
         self.notary.unsign(self.nb)
         self.assertFalse(self.notary.check_signature(self.nb))
+
+    def test_cull_db_commits_deletes(self):
+        db_path = os.path.join(self.data_dir, "cull-commit.db")
+        store = sign.SQLiteSignatureStore(db_path)
+        try:
+            store.cache_size = 2
+            for i in range(5):
+                store.store_signature(f"digest-{i}", "sha256")
+            in_tx = store.db.execute("SELECT COUNT(*) FROM nbsignatures").fetchone()[0]
+            conn = sqlite3.connect(db_path)
+            try:
+                outside = conn.execute("SELECT COUNT(*) FROM nbsignatures").fetchone()[0]
+            finally:
+                conn.close()
+            self.assertEqual(outside, in_tx)
+            self.assertLess(outside, 5)
+        finally:
+            store.close()
 
     def test_cull_db(self):
         # this test has various sleeps of 2ms
