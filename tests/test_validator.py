@@ -419,3 +419,33 @@ def test_relax_add_props_does_not_leak_into_strict_validation(
     # ... but that must not make the strict path tolerate it too.
     with pytest.raises(ValidationError):
         validate(nb)
+
+
+@pytest.mark.parametrize("validator_name", VALIDATORS)
+def test_better_validation_error_preserves_relax_add_props(
+    validator_name, restore_validator_cache
+):
+    """A relaxed validation error should not report an allowed extra property."""
+    set_validator(validator_name)
+    nb = {
+        "nbformat": 4,
+        "nbformat_minor": 5,
+        "metadata": {},
+        "cells": [
+            {
+                "cell_type": "code",
+                "id": "abc12345",
+                "metadata": {},
+                "source": "",
+                "outputs": [],
+                "execution_count": "not-an-int",
+                "custom_extra_field": 123,
+            }
+        ],
+    }
+
+    with pytest.raises(ValidationError) as excinfo:
+        validate(nb, relax_add_props=True)
+    message = str(excinfo.value)
+    assert "execution_count" in message
+    assert "custom_extra_field" not in message
