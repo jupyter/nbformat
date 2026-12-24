@@ -35,9 +35,9 @@ class NotebookNode(Struct):
             if value_type in _ATOMIC_TYPES:
                 dict.__setitem__(new, key, value)
             elif value_type is list:
-                # a plain dict inside a list stays a plain dict, as it would
-                # under the generic deepcopy
-                dict.__setitem__(new, key, [_deepcopy(item, memo) for item in value])
+                # delegate list copying to deepcopy so shared list references
+                # are preserved via memo
+                dict.__setitem__(new, key, _deepcopy(value, memo))
             else:
                 # assign through __setitem__ so a Mapping value is coerced to a
                 # NotebookNode, which is what the generic deepcopy path did
