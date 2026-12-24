@@ -419,3 +419,15 @@ def test_relax_add_props_does_not_leak_into_strict_validation(
     # ... but that must not make the strict path tolerate it too.
     with pytest.raises(ValidationError):
         validate(nb)
+
+
+@pytest.mark.parametrize("minor", ["1", None, 1.5])
+def test_validate_non_integer_version_minor_raises_validation_error(minor):
+    nb = {
+        "nbformat": 4,
+        "nbformat_minor": minor,
+        "metadata": {},
+        "cells": [],
+    }
+    with pytest.raises(ValidationError, match="Invalid notebook version"):
+        validate(nb)

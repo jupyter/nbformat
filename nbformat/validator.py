@@ -464,8 +464,9 @@ def _validate(
         version, version_minor = 1, 0
 
     if ref is None:
-        assert isinstance(version, int)
-        assert isinstance(version_minor, int)
+        if not isinstance(version, int) or not isinstance(version_minor, int):
+            msg = f"Invalid notebook version: {version}.{version_minor}"
+            raise ValidationError(msg)
         _normalize(
             nbdict,
             version,
