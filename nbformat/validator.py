@@ -251,9 +251,7 @@ def better_validation_error(error, version, version_minor, relax_add_props=False
                 # keep extending relative path
                 error.relative_path.extend(sub_error.relative_path)
                 sub_error.relative_path = error.relative_path
-                better = better_validation_error(
-                    sub_error, version, version_minor, relax_add_props
-                )
+                better = better_validation_error(sub_error, version, version_minor, relax_add_props)
                 if better.ref is None:
                     better.ref = ref
                 return better

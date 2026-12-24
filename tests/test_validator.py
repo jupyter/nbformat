@@ -422,9 +422,7 @@ def test_relax_add_props_does_not_leak_into_strict_validation(
 
 
 @pytest.mark.parametrize("validator_name", VALIDATORS)
-def test_better_validation_error_preserves_relax_add_props(
-    validator_name, restore_validator_cache
-):
+def test_better_validation_error_preserves_relax_add_props(validator_name, restore_validator_cache):
     """A relaxed validation error should not report an allowed extra property."""
     set_validator(validator_name)
     nb = {
