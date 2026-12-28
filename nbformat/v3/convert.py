@@ -6,6 +6,10 @@ from __future__ import annotations
 
 from .nbbase import nbformat, nbformat_minor
 
+# Markdown ATX headings stop at six levels, while a v3 heading cell carries an
+# unbounded integer.
+_MAX_HEADING_LEVEL = 6
+
 
 def _unbytes(obj):
     """There should be no bytes objects in a notebook
@@ -63,7 +67,7 @@ def heading_to_md(cell):
     """turn heading cell into corresponding markdown"""
     cell.cell_type = "markdown"
     level = cell.pop("level", 1)
-    cell.source = "#" * level + " " + cell.source
+    cell.source = "#" * min(level, _MAX_HEADING_LEVEL) + " " + cell.source
 
 
 def raw_to_md(cell):

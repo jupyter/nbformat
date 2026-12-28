@@ -55,6 +55,14 @@ def test_upgrade_heading():
             assert upgraded == expected
 
 
+def test_upgrade_heading_level_is_capped():
+    # `level` is read straight out of the file and the v3 schema puts no
+    # maximum on it, so the run of '#' must not be sized by the notebook.
+    for level in (6, 7, 10**7):
+        upgraded = convert.upgrade_cell(v3.new_heading_cell(source="foo", level=level))
+        assert upgraded.source == "###### foo"
+
+
 def test_downgrade_heading():
     v3h = v3.new_heading_cell
     v4m = v4.new_markdown_cell

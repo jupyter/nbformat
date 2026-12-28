@@ -15,6 +15,10 @@ from nbformat.notebooknode import NotebookNode
 
 from .nbbase import nbformat, nbformat_minor
 
+# Markdown ATX headings stop at six levels, while a v3 heading cell carries an
+# unbounded integer.
+_MAX_HEADING_LEVEL = 6
+
 
 def _warn_if_invalid(nb, version):
     """Log validation errors, if there are any."""
@@ -123,7 +127,7 @@ def upgrade_cell(cell):
         cell.cell_type = "markdown"
         level = cell.pop("level", 1)
         cell.source = "{hashes} {single_line}".format(
-            hashes="#" * level,
+            hashes="#" * min(level, _MAX_HEADING_LEVEL),
             single_line=" ".join(cell.get("source", "").splitlines()),
         )
     elif cell.cell_type == "html":
