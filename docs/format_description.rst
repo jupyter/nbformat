@@ -96,6 +96,11 @@ as defined in `GitHub-flavored markdown`_, and implemented in marked_.
         "source": "[multi-line *markdown*]",
     }
 
+The notebook format defines ``metadata.collapsed`` for code-cell output.
+A Markdown cell can carry this key as custom metadata, and its interpretation
+depends on the application that reads the notebook. Frontends that support
+``metadata.jupyter.source_hidden`` use it to hide the cell's source.
+
 .. versionchanged:: nbformat 4.0
 
     Heading cells have been removed in favor of simple headings in markdown.
@@ -420,7 +425,7 @@ The following metadata keys are defined at the cell level:
 =========== =============== ==============
 Key         Value           Interpretation
 =========== =============== ==============
-collapsed   bool            Whether the cell's output container should be collapsed
+collapsed   bool            Whether a code cell's output container should be collapsed
 scrolled    bool or 'auto'  Whether the cell's output is scrolled, unscrolled, or autoscrolled
 deletable   bool            If False, prevent deletion of the cell
 editable    bool            If False, prevent editing of the cell (by definition, this also prevents deleting the cell)
