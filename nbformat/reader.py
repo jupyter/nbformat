@@ -73,6 +73,9 @@ def reads(s, **kwargs):
     from . import NBFormatError, versions  # noqa: PLC0415
 
     nb_dict = parse_json(s, **kwargs)
+    if not isinstance(nb_dict, dict):
+        msg = "Expected a JSON object at the root of the notebook"
+        raise ValidationError(msg)
     (major, minor) = get_version(nb_dict)
     if major in versions:
         try:
