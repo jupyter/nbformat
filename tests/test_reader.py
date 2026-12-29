@@ -13,7 +13,7 @@ Contains tests class for reader.py
 # -----------------------------------------------------------------------------
 from __future__ import annotations
 
-from nbformat.reader import get_version, read
+from nbformat.reader import get_version, read, reads
 from nbformat.validator import ValidationError
 
 from .base import TestsBase
@@ -24,6 +24,11 @@ from .base import TestsBase
 
 
 class TestReader(TestsBase):
+    def test_non_object_notebook(self):
+        for raw in ("[]", "null", "42"):
+            with self.subTest(raw=raw), self.assertRaisesRegex(ValidationError, "JSON object"):
+                reads(raw)
+
     def test_read(self):
         """Can older notebooks be opened without modification?"""
 
