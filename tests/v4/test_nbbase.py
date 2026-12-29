@@ -120,3 +120,11 @@ def test_stream():
     output = new_output("stream", name="stderr", text="hello there")
     assert output.name == "stderr"
     assert output.text == "hello there"
+
+
+def test_in_place_union_converts_nested_mappings():
+    metadata = NotebookNode()
+    alias = metadata
+    metadata |= {"language_info": {"name": "python"}}
+    assert metadata is alias
+    assert metadata.language_info.name == "python"

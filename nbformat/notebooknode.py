@@ -48,6 +48,11 @@ class NotebookNode(Struct):
             new.__dict__.update(_deepcopy(self.__dict__, memo))
         return new
 
+    def __ior__(self, other):
+        """Apply in-place unions with the same mapping conversion as update."""
+        self.update(other)
+        return self
+
     def update(self, *args, **kwargs):
         """
         A dict-like update method based on CPython's MutableMapping `update`
