@@ -301,6 +301,29 @@ def test_fallback_validator_with_iter_errors_using_ref(recwarn):
     assert len(recwarn) == 0
 
 
+def test_configured_validator_verdict_survives_error_reporting():
+    """Test that a rejection by the configured validator is not reported as valid.
+
+    Validation re-runs the document through `jsonschema` to get a better message,
+    but that backend only reports. It hands `pattern` straight to Python's `re`,
+    where a trailing `$` also matches before a final newline, so it accepts a cell
+    id that the default fastjsonschema backend rejects.
+    """
+    set_validator("fastjsonschema")
+    with TestsBase.fopen("test4.5.ipynb", "r") as f:
+        nb = read(f, as_version=4)
+    nb.cells[0]["id"] = "trailing-newline\n"
+
+    # the two backends have to disagree here, or this proves nothing
+    get_validator(4, 5, name="jsonschema").validate(deepcopy(nb))
+    with pytest.raises(ValidationError):
+        get_validator(4, 5, name="fastjsonschema").validate(deepcopy(nb))
+
+    with pytest.raises(ValidationError):
+        validate(nb)
+    assert not isvalid(nb)
+
+
 def test_non_unique_cell_ids():
     """Test than a non-unique cell id does not pass validation"""
     with TestsBase.fopen("invalid_unique_cell_id.ipynb", "r") as f:
