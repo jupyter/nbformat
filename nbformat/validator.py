@@ -338,9 +338,12 @@ def _normalize(
     """
     changes = 0
 
-    if (version, version_minor) >= (4, 5):
+    cells = nbdict.get("cells") if isinstance(nbdict, dict) else None
+    if (version, version_minor) >= (4, 5) and isinstance(cells, list):
         # if we support cell ids ensure default ids are provided
-        for cell in nbdict["cells"]:
+        for cell in cells:
+            if not isinstance(cell, dict):
+                continue
             if "id" not in cell:
                 warnings.warn(
                     "Cell is missing an id field, this will become"
@@ -359,10 +362,13 @@ def _normalize(
 
         # if we support cell ids check for uniqueness when validating the whole notebook
         seen_ids = set()
-        for cell in nbdict["cells"]:
-            if "id" not in cell:
+        for cell in cells:
+            if not isinstance(cell, dict) or "id" not in cell:
                 continue
             cell_id = cell["id"]
+            if not isinstance(cell_id, str):
+                # Let schema validation report the invalid id type.
+                continue
             if cell_id in seen_ids:
                 # Best effort to repair if we find a duplicate id
                 if repair_duplicate_cell_ids:
@@ -557,8 +563,8 @@ def _strip_invalida_metadata(
                 nbdict["metadata"].pop(key, None)
                 changes += 1
 
-        if "cells" in error_tree:
-            number_of_cells = len(nbdict.get("cells", 0))
+        if "cells" in error_tree and isinstance(nbdict.get("cells"), list):
+            number_of_cells = len(nbdict["cells"])
             for cell_idx in range(number_of_cells):
                 # Cells don't report individual metadata keys as having failed validation
                 # Instead it reports that it failed to validate against each cell-type definition.

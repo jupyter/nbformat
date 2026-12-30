@@ -419,3 +419,25 @@ def test_relax_add_props_does_not_leak_into_strict_validation(
     # ... but that must not make the strict path tolerate it too.
     with pytest.raises(ValidationError):
         validate(nb)
+
+
+@pytest.mark.parametrize(
+    "nb",
+    [
+        {"nbformat": 4, "nbformat_minor": 5, "metadata": {}},
+        {"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": "nope"},
+        {"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": ["nope"]},
+        {"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": {"id": "x"}},
+        {
+            "nbformat": 4,
+            "nbformat_minor": 5,
+            "metadata": {},
+            "cells": [{"cell_type": "markdown", "metadata": {}, "source": "", "id": ["x"]}],
+        },
+    ],
+)
+def test_malformed_cells_report_validation_error(nb):
+    """Malformed ``cells`` should fail validation, not crash normalization."""
+    assert not isvalid(nb)
+    with pytest.raises(ValidationError):
+        validate(nb)
