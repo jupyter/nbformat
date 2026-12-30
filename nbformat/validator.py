@@ -500,15 +500,25 @@ def _get_errors(
     first = next(errors, None)
     if first is None:
         return iter(())
-    # jsonschema gives the best error messages.
+    # jsonschema gives the best error messages, so re-run the document through it to
+    # describe the failure. It only ever reports: the configured validator owns the
+    # verdict, and the two do not always agree. `jsonschema` hands a `pattern` to
+    # Python's `re`, where a trailing `$` also matches before a final newline, while
+    # JSON Schema specifies ECMA-262 anchoring and fastjsonschema implements it. So a
+    # cell id of "a1\n" fails the default validator and passes this one, and letting
+    # its silence through would report the notebook as valid.
     if validator.name != "jsonschema":
-        validator = get_validator(
+        reporter = get_validator(
             version=version,
             version_minor=version_minor,
             relax_add_props=relax_add_props,
             name="jsonschema",
         )
-        return validator.iter_errors(nbdict, *args)
+        if reporter is not None:
+            reported = iter(reporter.iter_errors(nbdict, *args))
+            reported_first = next(reported, None)
+            if reported_first is not None:
+                return chain((reported_first,), reported)
     return chain((first,), errors)
 
 
