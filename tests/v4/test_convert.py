@@ -14,6 +14,24 @@ from ..v3 import nbexamples as v3examples
 from . import nbexamples
 
 
+def test_upgrade_json_output():
+    output = convert.NotebookNode(output_type="display_data", json='{"value": 42}')
+    upgraded = convert.upgrade_output(output)
+    assert upgraded.data["application/json"] == {"value": 42}
+
+
+@pytest.mark.parametrize("alias,mime", [("png", "image/png"), ("jpeg", "image/jpeg")])
+def test_upgrade_image_bytes_in_result(alias, mime):
+    output = convert.NotebookNode(
+        output_type="pyout", prompt_number=3, text="preview", **{alias: b"YWJj"}
+    )
+    upgraded = convert.upgrade_output(output)
+
+    assert upgraded.output_type == "execute_result"
+    assert upgraded.execution_count == 3
+    assert upgraded.data == {mime: "YWJj", "text/plain": "preview"}
+
+
 def test_upgrade_notebook():
     nb03 = copy.deepcopy(v3examples.nb0)
     validate(nb03)
