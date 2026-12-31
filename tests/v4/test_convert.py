@@ -20,7 +20,7 @@ def test_upgrade_json_output():
     assert upgraded.data["application/json"] == {"value": 42}
 
 
-@pytest.mark.parametrize(("alias", "mime"), [("png", "image/png"), ("jpeg", "image/jpeg")])
+@pytest.mark.parametrize("alias,mime", [("png", "image/png"), ("jpeg", "image/jpeg")])
 def test_upgrade_image_bytes_in_result(alias, mime):
     output = convert.NotebookNode(
         output_type="pyout", prompt_number=3, text="preview", **{alias: b"YWJj"}
