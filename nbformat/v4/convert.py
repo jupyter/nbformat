@@ -214,7 +214,6 @@ def upgrade_output(output):
                 continue
             data[key] = output.pop(key)
         to_mime_key(data)
-        output["data"] = data
         to_mime_key(output.metadata)
         if "application/json" in data:
             data["application/json"] = json.loads(data["application/json"])
@@ -222,6 +221,7 @@ def upgrade_output(output):
         for key in ("image/png", "image/jpeg"):
             if key in data and isinstance(data[key], bytes):
                 data[key] = data[key].decode("ascii")
+        output["data"] = data
     elif output["output_type"] == "pyerr":
         output["output_type"] = "error"
     elif output["output_type"] == "stream":
