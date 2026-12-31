@@ -14,6 +14,12 @@ from ..v3 import nbexamples as v3examples
 from . import nbexamples
 
 
+def test_upgrade_json_output():
+    output = convert.NotebookNode(output_type="display_data", json='{"value": 42}')
+    upgraded = convert.upgrade_output(output)
+    assert upgraded.data["application/json"] == {"value": 42}
+
+
 def test_upgrade_notebook():
     nb03 = copy.deepcopy(v3examples.nb0)
     validate(nb03)
