@@ -99,6 +99,33 @@ class TestNotary(TestsBase):
         sig2 = self.notary.compute_signature(self.nb)
         self.assertEqual(sig1, sig2)
 
+    def test_signature_ignores_transient_fields(self):
+        """Transient fields stripped on read/write must not affect the signature.
+
+        Regression test for #234: signing a notebook while transient
+        metadata is present used to produce a digest that no longer
+        verified once those fields were stripped on save.
+        """
+        sig = self.notary.compute_signature(self.nb)
+        self.nb.metadata["orig_nbformat"] = 3
+        self.nb.metadata["orig_nbformat_minor"] = 0
+        for cell in self.nb.cells:
+            cell.metadata["trusted"] = True
+        self.assertEqual(self.notary.compute_signature(self.nb), sig)
+        # transient fields are restored after computing the signature
+        self.assertEqual(self.nb.metadata["orig_nbformat"], 3)
+        self.assertTrue(all(cell.metadata["trusted"] for cell in self.nb.cells))
+
+    def test_sign_with_transient_fields_verifies_after_stripping(self):
+        """A notebook signed with transient fields present stays trusted
+        after those fields are stripped, as on save/reload."""
+        self.nb.metadata["orig_nbformat"] = 3
+        self.nb.metadata["orig_nbformat_minor"] = 0
+        self.notary.sign(self.nb)
+        del self.nb.metadata["orig_nbformat"]
+        del self.nb.metadata["orig_nbformat_minor"]
+        self.assertTrue(self.notary.check_signature(self.nb))
+
     def test_change_secret(self):
         """Changing the secret changes the signature"""
         sig1 = self.notary.compute_signature(self.nb)
