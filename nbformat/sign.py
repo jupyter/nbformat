@@ -319,17 +319,42 @@ def yield_code_cells(nb):
 
 
 @contextmanager
-def signature_removed(nb):
-    """Context manager for operating on a notebook with its signature removed
+# Notebook metadata that is stripped on read/write (see
+# nbformat.v4.rwbase.strip_transient) and therefore must not be included
+# when computing a notebook's signature.
+_transient_metadata = ("signature", "orig_nbformat", "orig_nbformat_minor")
 
-    Used for excluding the previous signature when computing a notebook's signature.
+
+@contextmanager
+def transient_removed(nb):
+    """Context manager for operating on a notebook with transient fields removed
+
+    Used for excluding the previous signature and other transient values
+    (``orig_nbformat``, ``orig_nbformat_minor`` and per-cell ``trusted``,
+    as stripped by ``strip_transient`` on read/write) when computing a
+    notebook's signature, so that signing and checking agree before and
+    after a save/reload round trip.
     """
-    save_signature = nb["metadata"].pop("signature", None)
+    saved_metadata = {
+        key: nb["metadata"].pop(key)
+        for key in _transient_metadata
+        if key in nb["metadata"]
+    }
+    saved_trusted = []
+    for cell in nb.get("cells", []):
+        metadata = cell.get("metadata", {})
+        if "trusted" in metadata:
+            saved_trusted.append((metadata, metadata.pop("trusted")))
     try:
         yield
     finally:
-        if save_signature is not None:
-            nb["metadata"]["signature"] = save_signature
+        nb["metadata"].update(saved_metadata)
+        for metadata, trusted in saved_trusted:
+            metadata["trusted"] = trusted
+
+
+# Kept for backwards compatibility; now removes all transient fields.
+signature_removed = transient_removed
 
 
 def _compute_signature(nb: t.Any, secret: bytes, digestmod: t.Any) -> str:
@@ -338,8 +363,8 @@ def _compute_signature(nb: t.Any, secret: bytes, digestmod: t.Any) -> str:
     by hashing the entire contents of the notebook via HMAC digest.
     """
     hmac = HMAC(secret, digestmod=digestmod)
-    # don't include the previous hash in the content to hash
-    with signature_removed(nb):
+    # don't include the previous hash or other transient fields
+    with transient_removed(nb):
         # sign the whole thing
         for b in yield_everything(nb):
             hmac.update(b)
