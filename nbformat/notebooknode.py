@@ -62,11 +62,11 @@ class NotebookNode(Struct):
             raise TypeError("update expected at most 1 arguments, got %d" % len(args))
         if args:
             other = args[0]
-            if isinstance(other, Mapping):  # noqa: SIM114
+            if isinstance(other, Mapping):
                 for key in other:
                     self[key] = other[key]
             elif hasattr(other, "keys"):
-                for key in other:
+                for key in other.keys():  # noqa: SIM118
                     self[key] = other[key]
             else:
                 for key, value in other:

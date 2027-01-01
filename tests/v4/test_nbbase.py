@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sqlite3
+
 from nbformat.v4.nbbase import (
     NotebookNode,
     nbformat,
@@ -128,3 +130,49 @@ def test_in_place_union_converts_nested_mappings():
     metadata |= {"language_info": {"name": "python"}}
     assert metadata is alias
     assert metadata.language_info.name == "python"
+
+
+def test_update_and_in_place_union_with_sqlite_row():
+    db = sqlite3.connect(":memory:")
+    try:
+        db.row_factory = sqlite3.Row
+        row = db.execute("SELECT 'python' AS language").fetchone()
+
+        node = NotebookNode()
+        node |= row
+        assert node["language"] == "python"
+        assert node.language == "python"
+
+        updated = NotebookNode()
+        updated.update(row)
+        assert updated["language"] == "python"
+        assert updated.language == "python"
+    finally:
+        db.close()
+
+
+def test_update_and_in_place_union_with_keys_mapping_iterating_values():
+    class ValuesIterMapping:
+        def __init__(self, data):
+            self._data = data
+
+        def keys(self):
+            return self._data.keys()
+
+        def __getitem__(self, key):
+            return self._data[key]
+
+        def __iter__(self):
+            return iter(self._data.values())
+
+    source = ValuesIterMapping({"language_info": {"name": "python"}})
+
+    node = NotebookNode()
+    node |= source
+    assert isinstance(node.language_info, NotebookNode)
+    assert node.language_info.name == "python"
+
+    updated = NotebookNode()
+    updated.update(source)
+    assert isinstance(updated.language_info, NotebookNode)
+    assert updated.language_info.name == "python"
