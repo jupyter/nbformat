@@ -335,9 +335,7 @@ def transient_removed(nb):
     after a save/reload round trip.
     """
     saved_metadata = {
-        key: nb["metadata"].pop(key)
-        for key in _transient_metadata
-        if key in nb["metadata"]
+        key: nb["metadata"].pop(key) for key in _transient_metadata if key in nb["metadata"]
     }
     saved_trusted = []
     for cell in nb.get("cells", []):
