@@ -99,7 +99,6 @@ class TestNotary(TestsBase):
         sig2 = self.notary.compute_signature(self.nb)
         self.assertEqual(sig1, sig2)
 
-
     def test_signature_ignores_transient_fields(self):
         """Transient fields stripped on read/write must not affect the signature.
 
