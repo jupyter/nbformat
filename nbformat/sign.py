@@ -318,7 +318,6 @@ def yield_code_cells(nb):
                     yield cell
 
 
-@contextmanager
 # Notebook metadata that is stripped on read/write (see
 # nbformat.v4.rwbase.strip_transient) and therefore must not be included
 # when computing a notebook's signature.
