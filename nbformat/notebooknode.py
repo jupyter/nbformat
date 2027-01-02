@@ -71,13 +71,13 @@ class NotebookNode(Struct):
 
 
 def from_dict(d):
-    """Convert dict to dict-like NotebookNode
+    """Convert dict or Mapping to dict-like NotebookNode
 
-    Recursively converts any dict in the container to a NotebookNode.
+    Recursively converts any mapping in the container to a NotebookNode.
     This does not check that the contents of the dictionary make a valid
     notebook or part of a notebook.
     """
-    if isinstance(d, dict):
+    if isinstance(d, Mapping):
         return NotebookNode({k: from_dict(v) for k, v in d.items()})
     if isinstance(d, (tuple, list)):
         return [from_dict(i) for i in d]
